@@ -1,0 +1,47 @@
+client:
+  name: basic
+  file-system: device-agnostic
+tools: {}
+targets:
+  "PackageStructure": ["<PackageStructure>"]
+  "main": ["<voiceAgentApp-arm64-apple-macosx26.0-debug.module>"]
+  "test": ["<voiceAgentApp-arm64-apple-macosx26.0-debug.module>"]
+  "voiceAgentApp-arm64-apple-macosx26.0-debug.module": ["<voiceAgentApp-arm64-apple-macosx26.0-debug.module>"]
+default: "main"
+nodes:
+  "/Volumes/stuff/Projects/kutta/voiceAgentApp/Sources/voiceAgentApp/":
+    is-directory-structure: true
+    content-exclusion-patterns: [".git",".build"]
+commands:
+  "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt":
+    tool: write-auxiliary-file
+    inputs: ["<swift-get-version>","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc"]
+    outputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"]
+    always-out-of-date: "true"
+    description: "Write auxiliary file /Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt"
+
+  "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/sources":
+    tool: write-auxiliary-file
+    inputs: ["<sources-file-list>","/Volumes/stuff/Projects/kutta/voiceAgentApp/Sources/voiceAgentApp/voiceAgentApp.swift"]
+    outputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/sources"]
+    description: "Write auxiliary file /Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/sources"
+
+  "<voiceAgentApp-arm64-apple-macosx26.0-debug.module>":
+    tool: phony
+    inputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/Modules/voiceAgentApp.swiftmodule"]
+    outputs: ["<voiceAgentApp-arm64-apple-macosx26.0-debug.module>"]
+
+  "C.voiceAgentApp-arm64-apple-macosx26.0-debug.module":
+    tool: shell
+    inputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/Sources/voiceAgentApp/voiceAgentApp.swift","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/swift-version--58304C5D6DBC2206.txt","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/sources"]
+    outputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/Modules/voiceAgentApp.swiftmodule"]
+    description: "Compiling Swift Module 'voiceAgentApp' (1 sources)"
+    args: ["/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc","-module-name","voiceAgentApp","-emit-dependencies","-emit-module","-emit-module-path","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/Modules/voiceAgentApp.swiftmodule","-output-file-map","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/output-file-map.json","-incremental","@/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/sources","-I","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/Modules","-target","arm64-apple-macosx10.13","-incremental","-enable-batch-mode","-serialize-diagnostics","-Onone","-enable-testing","-j11","-DSWIFT_PACKAGE","-DDEBUG","-DSWIFT_MODULE_RESOURCE_BUNDLE_UNAVAILABLE","-module-cache-path","/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/ModuleCache","-parseable-output","-Xfrontend","-entry-point-function-name","-Xfrontend","voiceAgentApp_main","-parse-as-library","-swift-version","6","-Xfrontend","-experimental-lazy-typecheck","-Xfrontend","-experimental-skip-all-function-bodies","-Xfrontend","-experimental-allow-module-with-compiler-errors","-Xfrontend","-empty-abi-descriptor","-plugin-path","/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing","-sdk","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-F","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/PrivateFrameworks","-I","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-L","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib","-g","-Xcc","-isysroot","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.1.sdk","-Xcc","-F","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks","-Xcc","-F","-Xcc","/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/PrivateFrameworks","-Xcc","-fPIC","-Xcc","-g","-package-name","voiceagentapp"]
+
+  "PackageStructure":
+    tool: package-structure-tool
+    inputs: ["/Volumes/stuff/Projects/kutta/voiceAgentApp/Sources/voiceAgentApp/","/Volumes/stuff/Projects/kutta/voiceAgentApp/Package.swift","/Volumes/stuff/Projects/kutta/voiceAgentApp/Package.resolved"]
+    outputs: ["<PackageStructure>"]
+    description: "Planning build"
+    allow-missing-inputs: true
+

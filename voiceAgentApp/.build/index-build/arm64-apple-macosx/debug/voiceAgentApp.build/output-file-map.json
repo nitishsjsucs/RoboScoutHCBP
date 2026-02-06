@@ -1,0 +1,12 @@
+{
+  "": {
+    "swift-dependencies": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/master.swiftdeps"
+  },
+  "/Volumes/stuff/Projects/kutta/voiceAgentApp/Sources/voiceAgentApp/voiceAgentApp.swift": {
+    "dependencies": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/voiceAgentApp.d",
+    "object": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/voiceAgentApp.swift.o",
+    "swiftmodule": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/voiceAgentApp~partial.swiftmodule",
+    "swift-dependencies": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/voiceAgentApp.swiftdeps",
+    "diagnostics": "/Volumes/stuff/Projects/kutta/voiceAgentApp/.build/index-build/arm64-apple-macosx/debug/voiceAgentApp.build/voiceAgentApp.dia"
+  }
+}
