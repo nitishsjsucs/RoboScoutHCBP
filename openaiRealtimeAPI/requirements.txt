@@ -1,0 +1,4 @@
+openai[realtime]>=1.58.0
+httpx>=0.27.0
+pyaudio>=0.2.14
+python-dotenv>=1.0.0

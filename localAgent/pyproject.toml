@@ -1,0 +1,20 @@
+[project]
+name = "local-voice-agent"
+version = "0.1.0"
+description = "Convex Voice Assistant - A voice AI agent for tech events with name recognition"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastrtc[stt]>=0.0.19",
+    "kokoro-onnx>=0.4.7",
+    "loguru>=0.7.3",
+    "ollama>=0.4.7",
+    "requests>=2.31.0",
+    "gradio>=4.0.0",
+]
+
+[project.optional-dependencies]
+parakeet = [
+    "nemo_toolkit[asr]",
+    "sacrebleu>=2.0.0",
+]

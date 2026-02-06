@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuttaCam Viewer</title>
+    <script src="https://unpkg.com/amazon-kinesis-video-streams-webrtc/dist/kvs-webrtc.min.js"></script>
+    <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1031.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+        .container { background: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 30px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        button { background: #007bff; color: white; padding: 12px 30px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        #videoContainer { margin-top: 30px; background: #000; border-radius: 8px; overflow: hidden; }
+        #remoteView { width: 100%; display: block; }
+        .status { padding: 10px; margin: 15px 0; border-radius: 4px; font-weight: bold; }
+        .status.info { background: #d1ecf1; color: #0c5460; }
+        .status.error { background: #f8d7da; color: #721c24; }
+        .status.success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 KuttaCam Viewer</h1>
+        
+        <div class="form-group">
+            <label for="region">AWS Region:</label>
+            <input type="text" id="region" placeholder="us-west-2" value="us-west-2">
+        </div>
+        
+        <div class="form-group">
+            <label for="accessKeyId">Access Key ID:</label>
+            <input type="text" id="accessKeyId" placeholder="Enter your AWS Access Key">
+        </div>
+        
+        <div class="form-group">
+            <label for="secretAccessKey">Secret Access Key:</label>
+            <input type="password" id="secretAccessKey" placeholder="Enter your AWS Secret Key">
+        </div>
+        
+        <div class="form-group">
+            <label for="channelArn">Channel ARN:</label>
+            <input type="text" id="channelArn" placeholder="arn:aws:kinesisvideo:region:account:channel/name/id">
+        </div>
+        
+        <button id="startButton" onclick="startViewer()">Start Viewing</button>
+        <button id="stopButton" onclick="stopViewer()" disabled style="margin-left: 10px; background: #dc3545;">Stop</button>
+        
+        <div id="status"></div>
+        
+        <div id="videoContainer" style="display: none;">
+            <video id="remoteView" autoplay playsinline controls></video>
+        </div>
+    </div>
+
+    <script>
+        let viewer = null;
+        let signalingClient = null;
+        let peerConnection = null;
+        let remoteStream = null;
+
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            console.log(`[${type.toUpperCase()}]`, message);
+        }
+
+        async function startViewer() {
+            const region = document.getElementById('region').value;
+            const accessKeyId = document.getElementById('accessKeyId').value;
+            const secretAccessKey = document.getElementById('secretAccessKey').value;
+            const channelArn = document.getElementById('channelArn').value;
+
+            if (!region || !accessKeyId || !secretAccessKey || !channelArn) {
+                showStatus('Please fill in all fields', 'error');
+                return;
+            }
+
+            document.getElementById('startButton').disabled = true;
+            document.getElementById('stopButton').disabled = false;
+
+            try {
+                showStatus('Configuring AWS...', 'info');
+                AWS.config.region = region;
+                AWS.config.credentials = new AWS.Credentials(accessKeyId, secretAccessKey);
+
+                showStatus('Getting signaling channel endpoint...', 'info');
+                const kinesisVideoClient = new AWS.KinesisVideo({ region, accessKeyId, secretAccessKey });
+                
+                const endpointResponse = await kinesisVideoClient.getSignalingChannelEndpoint({
+                    ChannelARN: channelArn,
+                    SingleMasterChannelEndpointConfiguration: {
+                        Protocols: ['WSS', 'HTTPS'],
+                        Role: 'VIEWER'
+                    }
+                }).promise();
+
+                const endpointsByProtocol = endpointResponse.ResourceEndpointList.reduce((endpoints, endpoint) => {
+                    endpoints[endpoint.Protocol] = endpoint.ResourceEndpoint;
+                    return endpoints;
+                }, {});
+
+                showStatus('Getting ICE server config...', 'info');
+                const kinesisVideoSignalingChannelsClient = new AWS.KinesisVideoSignalingChannels({
+                    region,
+                    accessKeyId,
+                    secretAccessKey,
+                    endpoint: endpointsByProtocol.HTTPS
+                });
+
+                const iceServerResponse = await kinesisVideoSignalingChannelsClient.getIceServerConfig({
+                    ChannelARN: channelArn
+                }).promise();
+
+                const iceServers = [{ urls: `stun:stun.kinesisvideo.${region}.amazonaws.com:443` }];
+                iceServerResponse.IceServerList.forEach(iceServer => {
+                    iceServers.push({
+                        urls: iceServer.Uris,
+                        username: iceServer.Username,
+                        credential: iceServer.Password
+                    });
+                });
+
+                showStatus('Creating peer connection...', 'info');
+                peerConnection = new RTCPeerConnection({ iceServers });
+
+                peerConnection.oniceconnectionstatechange = () => {
+                    console.log('ICE Connection State:', peerConnection.iceConnectionState);
+                    showStatus('ICE State: ' + peerConnection.iceConnectionState, 'info');
+                };
+
+                peerConnection.onconnectionstatechange = () => {
+                    console.log('Connection State:', peerConnection.connectionState);
+                    showStatus('Connection State: ' + peerConnection.connectionState, 'info');
+                };
+
+                peerConnection.ontrack = (event) => {
+                    console.log('Received remote track', event.streams);
+                    if (event.streams && event.streams[0]) {
+                        const videoEl = document.getElementById('remoteView');
+                        videoEl.srcObject = event.streams[0];
+                        document.getElementById('videoContainer').style.display = 'block';
+                        
+                        videoEl.onloadedmetadata = () => {
+                            console.log('Video metadata loaded. Size:', videoEl.videoWidth, 'x', videoEl.videoHeight);
+                        };
+                        
+                        videoEl.onresize = () => {
+                            console.log('Video resized. Size:', videoEl.videoWidth, 'x', videoEl.videoHeight);
+                        };
+
+                        videoEl.onplaying = () => {
+                            console.log('Video is playing!');
+                            showStatus('Stream playing!', 'success');
+                        };
+
+                        // Force play (must be muted for autoplay to work reliably)
+                        videoEl.muted = true;
+                        videoEl.play().catch(e => {
+                            console.error('Auto-play failed:', e);
+                            showStatus('Auto-play blocked. Click to play.', 'error');
+                        });
+                        
+                        showStatus('Stream connected! Waiting for video...', 'success');
+                    }
+                };
+
+                peerConnection.onicecandidate = ({ candidate }) => {
+                    if (candidate && signalingClient) {
+                        console.log('Generated ICE candidate type:', candidate.type);
+                        signalingClient.sendIceCandidate(candidate);
+                    }
+                };
+
+                showStatus('Connecting to signaling channel...', 'info');
+                const clientId = 'viewer-' + Date.now();
+                signalingClient = new KVSWebRTC.SignalingClient({
+                    channelARN: channelArn,
+                    channelEndpoint: endpointsByProtocol.WSS,
+                    clientId: clientId,
+                    role: KVSWebRTC.Role.VIEWER,
+                    region: region,
+                    credentials: { accessKeyId, secretAccessKey }
+                });
+
+                const iceCandidateQueue = [];
+                let isRemoteDescriptionSet = false;
+
+                signalingClient.on('open', async () => {
+                    console.log('Signaling connected');
+                    showStatus('Signaling connected, creating offer...', 'info');
+                    
+                    try {
+                        const offer = await peerConnection.createOffer({
+                            offerToReceiveAudio: true,
+                            offerToReceiveVideo: true
+                        });
+                        await peerConnection.setLocalDescription(offer);
+                        
+                        console.log('Sending SDP offer');
+                        signalingClient.sendSdpOffer(peerConnection.localDescription);
+                        showStatus('Offer sent, waiting for answer...', 'info');
+                    } catch (e) {
+                        console.error('Error creating offer:', e);
+                        showStatus('Error creating offer: ' + e.message, 'error');
+                    }
+                });
+
+                signalingClient.on('sdpAnswer', async (answer) => {
+                    console.log('Received SDP answer');
+                    showStatus('Received answer, establishing connection...', 'info');
+                    await peerConnection.setRemoteDescription(answer);
+                    isRemoteDescriptionSet = true;
+                    
+                    // Flush queued candidates
+                    console.log(`Flushing ${iceCandidateQueue.length} queued candidates`);
+                    for (const candidate of iceCandidateQueue) {
+                        await peerConnection.addIceCandidate(candidate);
+                    }
+                    iceCandidateQueue.length = 0;
+                });
+
+                signalingClient.on('iceCandidate', async (candidate) => {
+                    console.log('Received ICE candidate');
+                    if (isRemoteDescriptionSet) {
+                        await peerConnection.addIceCandidate(candidate);
+                    } else {
+                        console.log('Queueing ICE candidate (remote description not set)');
+                        iceCandidateQueue.push(candidate);
+                    }
+                });
+
+                signalingClient.on('close', () => {
+                    console.log('Signaling closed');
+                    showStatus('Connection closed', 'info');
+                });
+
+                signalingClient.on('error', (error) => {
+                    console.error('Signaling error:', error);
+                    showStatus('Error: ' + error.message, 'error');
+                });
+
+                signalingClient.open();
+
+            } catch (error) {
+                console.error('Error starting viewer:', error);
+                showStatus('Error: ' + error.message, 'error');
+                document.getElementById('startButton').disabled = false;
+                document.getElementById('stopButton').disabled = true;
+            }
+        }
+
+        function stopViewer() {
+            if (signalingClient) {
+                signalingClient.close();
+                signalingClient = null;
+            }
+            if (peerConnection) {
+                peerConnection.close();
+                peerConnection = null;
+            }
+            document.getElementById('remoteView').srcObject = null;
+            document.getElementById('videoContainer').style.display = 'none';
+            document.getElementById('startButton').disabled = false;
+            document.getElementById('stopButton').disabled = true;
+            showStatus('Viewer stopped', 'info');
+        }
+    </script>
+</body>
+</html>
